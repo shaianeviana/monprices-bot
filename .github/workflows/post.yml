@@ -1,0 +1,110 @@
+name: Postar preço MON
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"     # a cada 5 minutos: confere o preço
+    - cron: "37 11 * * *"     # 1 vez por dia: renova o login do X
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "auto = regra normal | postar-agora = força um post | so-testar = só gera a imagem | renovar-token = só renova o login"
+        type: choice
+        default: auto
+        options:
+          - auto
+          - postar-agora
+          - so-testar
+          - renovar-token
+
+# Só uma execução por vez (o refresh token do X só pode ser usado uma vez).
+concurrency:
+  group: post-mon
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+      X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+      X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+      GH_PAT: ${{ secrets.GH_PAT }}
+      INPUT_MODO: ${{ github.event.inputs.modo }}
+      EVENT_SCHEDULE: ${{ github.event.schedule }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Escolher o modo
+        id: modo
+        run: |
+          MODE="${INPUT_MODO:-auto}"
+          if [ "$EVENT_SCHEDULE" = "37 11 * * *" ]; then MODE="renovar-token"; fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Modo: $MODE"
+
+      - name: Instalar Python
+        if: steps.modo.outputs.mode != 'renovar-token'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar Pillow
+        if: steps.modo.outputs.mode != 'renovar-token'
+        run: pip install -r requirements.txt
+
+      - name: Gerar a imagem (só se o preço entrou em um nível novo)
+        id: gen
+        if: steps.modo.outputs.mode != 'renovar-token'
+        run: |
+          set +e
+          if [ "${{ steps.modo.outputs.mode }}" = "auto" ]; then
+            python3 make_post.py --auto
+          else
+            python3 make_post.py
+          fi
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 10 ]; then echo "Nada a fazer: o preço está no mesmo nível do último post."; exit 0; fi
+          if [ "$code" -eq 11 ]; then echo "Nada a fazer: o último post foi há menos de 30 minutos."; exit 0; fi
+          if [ "$code" -ne 0 ]; then echo "::error::Não consegui gerar a imagem (código $code)."; exit "$code"; fi
+
+      - name: Postar no X
+        id: post
+        if: steps.gen.outputs.code == '0' && steps.modo.outputs.mode != 'so-testar' && steps.modo.outputs.mode != 'renovar-token'
+        run: python3 post_to_x.py
+
+      - name: Só testar - guardar a imagem para você ver
+        if: steps.gen.outputs.code == '0' && steps.modo.outputs.mode == 'so-testar'
+        uses: actions/upload-artifact@v7
+        with:
+          name: imagem-de-teste
+          path: |
+            post_latest.png
+            post_latest.txt
+
+      - name: Renovar o login do X
+        if: steps.modo.outputs.mode == 'renovar-token'
+        run: python3 post_to_x.py --keepalive
+
+      - name: Salvar o estado (last_posted.json)
+        if: always() && steps.modo.outputs.mode != 'renovar-token' && steps.modo.outputs.mode != 'so-testar'
+        run: |
+          if git diff --quiet -- last_posted.json; then
+            echo "Estado não mudou."; exit 0
+          fi
+          git config user.name "monprices-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last_posted.json
+          git commit -m "estado: $(python3 -c "import json;d=json.load(open('last_posted.json'));print('nivel', d['level'], 'preco', d['price'])")"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            sleep $((i * 3))
+          done
+          echo "::error::Não consegui salvar o estado no GitHub."; exit 1
