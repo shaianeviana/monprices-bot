@@ -2,7 +2,7 @@ name: Postar preço MON
 
 on:
   schedule:
-    - cron: "*/5 * * * *"     # a cada 5 minutos: confere o preço
+    - cron: "*/5 * * * *"     # a cada 5 minutos: confere o preço (agenda ativa)
     - cron: "37 11 * * *"     # 1 vez por dia: renova o login do X
   workflow_dispatch:
     inputs:
