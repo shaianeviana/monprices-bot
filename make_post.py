@@ -23,6 +23,7 @@ import argparse, datetime, json, math, os, sys, time, urllib.request
 from decimal import Decimal
 from brand import *
 import brand
+import natal
 
 COIN_ID = "monad"
 API = "https://api.coingecko.com/api/v3/simple/price?ids=%s&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true" % COIN_ID
@@ -72,6 +73,7 @@ def load_state():
 def render(price, chg, ts, chart, up, src_label="pyth"):
     W, H = 1200, 675
     img = backdrop(W, H)
+    render.label_boxes = []
     d = ImageDraw.Draw(img)
     M = 72  # outer margin
 
@@ -174,6 +176,7 @@ def render(price, chg, ts, chart, up, src_label="pyth"):
                 b = box(hx, 0, hi_txt)
                 hy = line_ys(b[0] - 3, b[2] + 3)[1] + 8 - b[1]
         d.text((hx, hy), hi_txt, font=tag_font, fill=rgba(LAV, 170), anchor="mm")
+        render.label_boxes.append(box(hx, hy, hi_txt))
 
         # --- low tag
         lo_txt = "L " + fmt_price(pmin)
@@ -187,12 +190,17 @@ def render(price, chg, ts, chart, up, src_label="pyth"):
         if b[3] > footer_y - 8:
             ly -= b[3] - (footer_y - 8)
         d.text((lx, ly), lo_txt, font=tag_font, fill=rgba(LAV, 170), anchor="mm")
+        render.label_boxes.append(box(lx, ly, lo_txt))
 
     # --- footer: handle · UTC stamp · source
     d.line([(M, H - 78), (W - M, H - 78)], fill=rgba(LAV, 28), width=1)
     d.text((M, H - 44), HANDLE, font=grotesk(28, 600), fill=rgba(WHITE), anchor="lm")
     when = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc) if ts else datetime.datetime.now(datetime.timezone.utc)
     d.text((W - M, H - 44), when.strftime("%Y-%m-%d %H:%M UTC") + " · " + src_label, font=mono(20, 400), fill=rgba(LAV, 150), anchor="rm")
+    render.label_boxes_done = list(render.label_boxes)
+    if natal.christmas_active():
+        # mesmo ponto de partida da arte aprovada: card normal em RGB convertido para RGBA (alfa 255)
+        img = natal.apply_christmas(img.convert("RGB").convert("RGBA"), render.label_boxes_done)
     return img.convert("RGB")
 
 
