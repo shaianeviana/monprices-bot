@@ -288,6 +288,7 @@ def line_chart(img, pts, box, line_color=CYAN, fill_top=(110, 84, 255, 150), wid
     end = (x0 + sm[-1][0], y0 + sm[-1][1])
     ihi = max(range(len(pts)), key=lambda i: ps[i]); ilo = min(range(len(pts)), key=lambda i: ps[i])
     hi = (x0 + path[ihi][0], y0 + path[ihi][1]); lo = (x0 + path[ilo][0], y0 + path[ilo][1])
+    line_chart.last_path = [(x0 + x, y0 + y) for x, y in sm]   # drawn (smoothed) line, canvas coords
     return end, hi, lo, pmin, pmax
 
 

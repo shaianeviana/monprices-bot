@@ -117,9 +117,76 @@ def render(price, chg, ts, chart, up, src_label="pyth"):
         d = ImageDraw.Draw(img)
         dot(img, end, 9, CYAN if up else PINK)
         d = ImageDraw.Draw(img)
-        # high / low tags (mono, small)
-        d.text((hi[0], hi[1] - 22), "H " + fmt_price(pmax), font=mono(18, 500), fill=rgba(LAV, 170), anchor="mm")
-        d.text((lo[0], lo[1] + 24), "L " + fmt_price(pmin), font=mono(18, 500), fill=rgba(LAV, 170), anchor="mm")
+        # high / low tags (mono, small): fully inside the side margins, clear of the 24h pill / "24H" row,
+        # the footer divider and the drawn chart line
+        tag_font = mono(18, 500)
+        pill_bottom = 372 + 56
+        safe_top = pill_bottom + 10          # labels may not go above this in the pill / 24H band
+        footer_y = H - 78
+        drawn = getattr(line_chart, "last_path", None) or [hi, lo]
+
+        def line_ys(xa, xb):
+            ys = [y for x, y in drawn if xa <= x <= xb]
+            for (x1, y1), (x2, y2) in zip(drawn, drawn[1:]):
+                if x2 > x1:
+                    for xx in (xa, xb):
+                        if x1 <= xx <= x2:
+                            ys.append(y1 + (y2 - y1) * (xx - x1) / (x2 - x1))
+            return (min(ys), max(ys)) if ys else (None, None)
+
+        def tag_x(cx, text):
+            half = d.textlength(text, font=tag_font) / 2 + 1
+            return min(max(cx, M + half), W - M - half)
+
+        def box(cx, cy, text):
+            return d.textbbox((cx, cy), text, font=tag_font, anchor="mm")
+
+        def hits_dot(b):
+            return b[0] - 10 <= end[0] <= b[2] + 10 and b[1] - 10 <= end[1] <= b[3] + 10
+
+        # --- high tag
+        hi_txt = "H " + fmt_price(pmax)
+        hx = tag_x(hi[0], hi_txt)
+        hy = hi[1] - 22
+        b = box(hx, hy, hi_txt)
+        top_line = line_ys(b[0] - 3, b[2] + 3)[0]
+        ok_above = b[1] >= safe_top and (top_line is None or b[3] + 5 <= top_line) and not hits_dot(b)
+        if not ok_above:
+            # sit in the band just under the pill row, beside the peak, where the line has fallen away
+            hy = safe_top - box(hx, 0, hi_txt)[1]
+            half = d.textlength(hi_txt, font=tag_font) / 2 + 1
+            placed = False
+            for dist in range(0, W, 4):
+                for sgn in ((1, -1) if dist else (0,)):
+                    cx = hi[0] + sgn * dist
+                    if cx - half < M or cx + half > W - M:
+                        continue
+                    b = box(cx, hy, hi_txt)
+                    tl = line_ys(b[0] - 3, b[2] + 3)[0]
+                    if (tl is None or b[3] + 6 <= tl) and not hits_dot(b):
+                        hx, placed = cx, True
+                        break
+                if placed:
+                    break
+            if not placed:
+                # flat top: put the tag just under the line around the peak
+                hx = tag_x(hi[0], hi_txt)
+                b = box(hx, 0, hi_txt)
+                hy = line_ys(b[0] - 3, b[2] + 3)[1] + 8 - b[1]
+        d.text((hx, hy), hi_txt, font=tag_font, fill=rgba(LAV, 170), anchor="mm")
+
+        # --- low tag
+        lo_txt = "L " + fmt_price(pmin)
+        lx = tag_x(lo[0], lo_txt)
+        ly = lo[1] + 24
+        b = box(lx, ly, lo_txt)
+        under = line_ys(b[0] - 3, b[2] + 3)[1]
+        if under is not None and b[1] < under + 6:
+            ly += under + 6 - b[1]
+            b = box(lx, ly, lo_txt)
+        if b[3] > footer_y - 8:
+            ly -= b[3] - (footer_y - 8)
+        d.text((lx, ly), lo_txt, font=tag_font, fill=rgba(LAV, 170), anchor="mm")
 
     # --- footer: handle · UTC stamp · source
     d.line([(M, H - 78), (W - M, H - 78)], fill=rgba(LAV, 28), width=1)
