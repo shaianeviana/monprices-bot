@@ -38,6 +38,10 @@ jobs:
     steps:
       - name: Baixar o código
         uses: actions/checkout@v7
+        with:
+          # pega a versão mais nova do estado (não a do momento em que foi ligado),
+          # assim uma execução que esperou na fila vê o post que a anterior acabou de fazer
+          ref: ${{ github.ref_name }}
 
       - name: Escolher o modo
         id: modo
