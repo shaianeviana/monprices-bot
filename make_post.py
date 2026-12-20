@@ -7,7 +7,7 @@
   python3 make_post.py --price 0.0075  # offline LAYOUT test only (no chart/real data - never post it)
   python3 make_post.py --auto          # auto-post rule: render only when price is in a NEW round --level-step level
                                        #   (default 0.0001, level = floor(price / step)) AND the last committed post is
-                                       #   at least --min-gap-min minutes ago (default 30). No state yet -> render (first post).
+                                       #   at least --min-gap-min minutes ago (default 120 = 2 hours). No state yet -> render (first post).
                                        #   exit 10 = same level as last committed post; exit 11 = too soon; nothing written.
   python3 make_post.py --commit        # after a successful post: save price, level and post time to last_posted.json
   python3 make_post.py --commit-meta   # save state from post_latest.meta.json (the exact price that was rendered/posted); no fetch
@@ -216,7 +216,7 @@ def main():
     ap.add_argument("--out", default=OUT_PNG)
     ap.add_argument("--auto", action="store_true", help="apply the auto-post rule (new level + min gap)")
     ap.add_argument("--level-step", type=float, default=0.0001)
-    ap.add_argument("--min-gap-min", type=float, default=30)
+    ap.add_argument("--min-gap-min", type=float, default=120)
     ap.add_argument("--state", default=None, help="state file (default last_posted.json)")
     ap.add_argument("--commit-meta", action="store_true", help="save state from post_latest.meta.json (no fetch, no render)")
     a = ap.parse_args()

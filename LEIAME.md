@@ -91,14 +91,14 @@ Pronto! Depois disso, ele roda sozinho.
 
 ## Como ele decide postar
 - De 5 em 5 minutos o bot olha o preço.
-- Se o preço entrou num **nível novo de 0,0001** (0,0071 → 0,0072…) **e** passaram **30 minutos** do último post, ele posta.
+- Se o preço entrou num **nível novo de 0,0001** (0,0071 → 0,0072…) **e** passaram **2 horas** do último post, ele posta.
 - Todo dia ele renova o login do X sozinho.
 
 ## 💰 Quanto custa (X)
 - O X cobra **por uso**. Cada post custa **US$ 0,015**.
 - Post com **link** no texto custa **US$ 0,20**. O bot **nunca** põe link.
 - O preço de enviar a imagem **não aparece** na tabela do X. Veja no painel do X Developer.
-- Máximo do bot: 1 post a cada 30 minutos = 48 por dia ≈ US$ 0,72 por dia ≈ US$ 21,60 por mês.
+- Máximo do bot: 1 post a cada 2 horas = 12 por dia ≈ US$ 0,18 por dia ≈ US$ 5,40 por mês.
 - Exemplo: 10 posts por dia ≈ US$ 4,50 por mês.
 - Fonte: https://docs.x.com/x-api/getting-started/pricing
 - GitHub: repositório **público** = grátis. Privado = poucos minutos grátis e o bot gasta mais que isso.

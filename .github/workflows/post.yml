@@ -76,7 +76,7 @@ jobs:
           set -e
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" -eq 10 ]; then echo "Nada a fazer: o preço está no mesmo nível do último post."; exit 0; fi
-          if [ "$code" -eq 11 ]; then echo "Nada a fazer: o último post foi há menos de 30 minutos."; exit 0; fi
+          if [ "$code" -eq 11 ]; then echo "Nada a fazer: o último post foi há menos de 2 horas."; exit 0; fi
           if [ "$code" -ne 0 ]; then echo "::error::Não consegui gerar a imagem (código $code)."; exit "$code"; fi
 
       - name: Postar no X
