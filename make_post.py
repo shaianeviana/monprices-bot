@@ -24,6 +24,7 @@ from decimal import Decimal
 from brand import *
 import brand
 import natal
+import anonovo
 
 COIN_ID = "monad"
 API = "https://api.coingecko.com/api/v3/simple/price?ids=%s&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true" % COIN_ID
@@ -201,6 +202,12 @@ def render(price, chg, ts, chart, up, src_label="pyth"):
     if natal.christmas_active():
         # mesmo ponto de partida da arte aprovada: card normal em RGB convertido para RGBA (alfa 255)
         img = natal.apply_christmas(img.convert("RGB").convert("RGBA"), render.label_boxes_done)
+    elif anonovo.new_year_active():
+        price_box = d.textbbox((x_price, 340), ptxt, font=f_big, anchor="ls")
+        sym_box = d.textbbox((M, 300), "$", font=sym_f, anchor="ls")
+        price_box = (min(sym_box[0], price_box[0]), min(sym_box[1], price_box[1]), price_box[2], max(sym_box[3], price_box[3]))
+        path = (getattr(line_chart, "last_path", None) or []) if chart else []
+        img = anonovo.apply_new_year(img.convert("RGB").convert("RGBA"), price_box, render.label_boxes_done, path)
     return img.convert("RGB")
 
 
