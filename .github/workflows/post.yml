@@ -15,6 +15,7 @@ on:
           - postar-agora
           - so-testar
           - renovar-token
+          - post-especial
 
 # Só uma execução por vez (o refresh token do X só pode ser usado uma vez).
 concurrency:
@@ -64,7 +65,7 @@ jobs:
 
       - name: Gerar a imagem (só se o preço entrou em um nível novo)
         id: gen
-        if: steps.modo.outputs.mode != 'renovar-token'
+        if: steps.modo.outputs.mode != 'renovar-token' && steps.modo.outputs.mode != 'post-especial'
         run: |
           set +e
           if [ "${{ steps.modo.outputs.mode }}" = "auto" ]; then
@@ -81,8 +82,12 @@ jobs:
 
       - name: Postar no X
         id: post
-        if: steps.gen.outputs.code == '0' && steps.modo.outputs.mode != 'so-testar' && steps.modo.outputs.mode != 'renovar-token'
+        if: steps.gen.outputs.code == '0' && steps.modo.outputs.mode != 'so-testar' && steps.modo.outputs.mode != 'renovar-token' && steps.modo.outputs.mode != 'post-especial'
         run: python3 post_to_x.py
+
+      - name: Postar mensagem especial no X
+        if: github.event_name == 'workflow_dispatch' && steps.modo.outputs.mode == 'post-especial'
+        run: python3 post_especial.py
 
       - name: Só testar - guardar a imagem para você ver
         if: steps.gen.outputs.code == '0' && steps.modo.outputs.mode == 'so-testar'
@@ -98,7 +103,7 @@ jobs:
         run: python3 post_to_x.py --keepalive
 
       - name: Salvar o estado (last_posted.json)
-        if: always() && steps.modo.outputs.mode != 'renovar-token' && steps.modo.outputs.mode != 'so-testar'
+        if: always() && steps.modo.outputs.mode != 'renovar-token' && steps.modo.outputs.mode != 'so-testar' && steps.modo.outputs.mode != 'post-especial'
         run: |
           if git diff --quiet -- last_posted.json; then
             echo "Estado não mudou."; exit 0
